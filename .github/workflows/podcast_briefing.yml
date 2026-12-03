@@ -1,0 +1,57 @@
+name: HISYS 모닝 팟캐스트 (업무 브리핑 + 물류 뉴스 오디오)
+
+on:
+  schedule:
+    # 평일 KST 07:40 = UTC 22:40 전날 (일~목). 주말/공휴일은 스크립트에서 건너뜀
+    - cron: "40 22 * * 0-4"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "주말/공휴일에도 실행 (1)"
+        default: "0"
+      dry_run:
+        description: "대본만 생성, TTS/전송 생략 (1)"
+        default: "0"
+
+permissions:
+  contents: read
+
+jobs:
+  podcast:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Build podcast
+        env:
+          NOTION_TOKEN: ${{ secrets.NOTION_TOKEN }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          PODCAST_WEBHOOK_URL: ${{ secrets.PODCAST_WEBHOOK_URL }}
+          PODCAST_FORCE: ${{ github.event.inputs.force || '0' }}
+          PYTHONIOENCODING: utf-8
+        run: |
+          ARGS=""
+          if [ "${{ github.event.inputs.dry_run }}" = "1" ]; then ARGS="--dry-run"; fi
+          python scripts/podcast_briefing.py --out out $ARGS
+
+      - name: Upload artifact (MP3 + 대본, 7일 보관)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: podcast-${{ github.run_id }}
+          path: |
+            out/*.mp3
+            out/script.txt
+            out/inputs.txt
+          if-no-files-found: ignore
+          retention-days: 7
