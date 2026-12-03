@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-HISYS 모닝 팟캐스트 (v1.0) — 업무 브리핑 + 물류 뉴스를 2인 진행자 대화 오디오(MP3)로 생성
+HISYS 모닝 팟캐스트 (v1.1) — 업무 브리핑 + 물류 뉴스를 2인 진행자 대화 오디오(MP3)로 생성
 
 흐름
   1. 노션 차수 DB / FWD_TASK DB에서 오늘 업무 요약 수집 (업무 브리핑 메일과 같은 기준)
@@ -15,7 +15,7 @@ HISYS 모닝 팟캐스트 (v1.0) — 업무 브리핑 + 물류 뉴스를 2인 �
   NOTION_TOKEN          필수
   OPENAI_API_KEY        필수
   PODCAST_WEBHOOK_URL   Make 커스텀 웹훅 URL (없으면 전송 생략, 파일만 생성)
-  OPENAI_CHAT_MODEL     기본 gpt-4o-mini
+  OPENAI_CHAT_MODEL     기본 gpt-4o
   OPENAI_TTS_MODEL      기본 gpt-4o-mini-tts
   PODCAST_FORCE=1       주말/공휴일에도 실행
 
@@ -66,8 +66,10 @@ RSS_FEEDS = [
 ]
 
 HOSTS = {
-    "민준": {"voice": "onyx", "instructions": "한국어 아침 뉴스 팟캐스트의 남성 메인 진행자. 또렷하고 신뢰감 있는 뉴스 캐스터 톤, 너무 빠르지 않게, 자연스러운 억양. 숫자와 고유명사는 분명하게."},
-    "서연": {"voice": "nova", "instructions": "한국어 아침 팟캐스트의 여성 공동 진행자. 포워딩 실무자 시선으로 질문하고 정리하는 역할. 밝고 친근하지만 차분한 톤, 자연스러운 대화체."},
+    "민준": {"voice": os.environ.get("VOICE_MINJUN", "ash"),
+            "instructions": "30대 한국인 남성. 친한 직장 동료에게 출근길에 편하게 이야기하듯 말한다. 뉴스 앵커처럼 읽지 말고 자연스러운 대화체로, 문장마다 속도와 높낮이를 조금씩 바꾸고 문장 사이에 짧은 호흡을 둔다. 중요한 숫자나 이름 앞에서는 살짝 느려진다. 따뜻하고 여유 있는 톤, 가끔 가볍게 웃는 느낌."},
+    "서연": {"voice": os.environ.get("VOICE_SEOYEON", "coral"),
+            "instructions": "30대 한국인 여성. 포워딩 실무를 아는 동료로서 궁금한 걸 묻고 핵심을 정리한다. 밝고 자연스러운 대화체, 과장되지 않게. 되묻거나 놀랄 때는 억양이 살아나고, 정리할 때는 차분해진다. 문장 사이 짧은 호흡, 기계적으로 일정한 속도 금지."},
 }
 PAUSE_SEC = 0.35
 
@@ -217,23 +219,38 @@ def collect_ops(token, today):
 def ops_to_text(ops):
     """GPT 입력용 업무 요약 텍스트 (중요한 것만, 상세는 메일 표에 있음)."""
     out = [f"## 오늘 {ops['today_kr']}"]
-    out.append(f"\n### 오늘 입출항 ({len(ops['arrivals_today'])}건)")
-    for r in ops["arrivals_today"]:
-        kind = "입항" if "수입" in r["io"] else "출항"
-        out.append(f"- {r['차수']} | {r['io']} {r['type']} | {r['vessel']} | {r['pol']}→{r['pod']} | {kind} {fmt_time(r['cal'])} | {r['qty']} | 프로세스 {r['process']}")
+    arr_in = [r for r in ops["arrivals_today"] if "수입" in r["io"]]
+    arr_out = [r for r in ops["arrivals_today"] if "수입" not in r["io"]]
+    out.append(f"\n### 오늘 입항 (수입, {len(arr_in)}건)")
+    for r in arr_in:
+        out.append(f"- {r['차수']} | {r['io']} {r['type']} | {r['vessel']} | {r['pol']}→{r['pod']} | 입항 {fmt_time(r['cal'])} | {r['qty']} | 프로세스 {r['process']}")
+    out.append(f"\n### 오늘 출항 (수출, {len(arr_out)}건)")
+    for r in arr_out:
+        out.append(f"- {r['차수']} | {r['io']} {r['type']} | {r['vessel']} | {r['pol']}→{r['pod']} | 출항 {fmt_time(r['cal'])} | {r['qty']} | 프로세스 {r['process']}")
     up = ops["upcoming"]
     out.append(f"\n### 입출항 예정 (내일 이후 총 {len(up)}건, 가까운 순 5건)")
     for r in up[:5]:
         kind = "ETA" if "수입" in r["io"] else "ETD"
         out.append(f"- {r['차수']} | {r['io']} | {r['vessel']} | {kind} {fmt_md(r['cal'])}")
-    out.append(f"\n### 배차 (오늘~3일, {len(ops['dispatch'])}건)")
-    for r in ops["dispatch"]:
+    def _is_today(r):
+        return (r["deliv"] or "")[:10] == ops["today"] or (r["deliv2"] or "")[:10] == ops["today"]
+
+    def _legs(r):
         legs = []
         if r["deliv"]:
             legs.append(f"{fmt_md(r['deliv'])} {fmt_time(r['deliv'])} {r['site']}".strip())
         if r["deliv2"]:
             legs.append(f"2차 {fmt_md(r['deliv2'])} {fmt_time(r['deliv2'])} {r['site2']}".strip())
-        out.append(f"- {r['차수']} | {r['type']} {r['qty']} | " + " / ".join(legs) + (f" | 오늘 배차" if (r["deliv"] or "")[:10] == ops["today"] or (r["deliv2"] or "")[:10] == ops["today"] else ""))
+        return " / ".join(legs)
+
+    d_today = [r for r in ops["dispatch"] if _is_today(r)]
+    d_later = [r for r in ops["dispatch"] if not _is_today(r)]
+    out.append(f"\n### 오늘 배차 ({len(d_today)}건)")
+    for r in d_today:
+        out.append(f"- {r['차수']} | {r['type']} {r['qty']} | {_legs(r)}")
+    out.append(f"\n### 내일~3일 배차 예정 ({len(d_later)}건)")
+    for r in d_later:
+        out.append(f"- {r['차수']} | {r['type']} {r['qty']} | {_legs(r)}")
     if ops["release_watch"]:
         out.append(f"\n### 반출기한 주의 ({len(ops['release_watch'])}건)")
         for r in ops["release_watch"]:
@@ -324,11 +341,22 @@ def collect_news(now, hours):
     return ko, en
 
 
+EXCLUDE_RE = re.compile(r"수상|시상|선정|표창|기념|봉사|후원|기부|캠페인|사회공헌|상생|아동|복지|장학|세미나|포럼|행사|개최|축제|임명|인사|승진|취임|사장단|ESG|특허|동상|우수기업|간담회|협약식|MOU|쇼핑|이커머스|배달|채용|홍보대사|프로젝트 참여")
+PRIORITY_RE = re.compile(r"운임|할증|PSS|GRI|BAF|THC|D&D|프리타임|결항|blank|스케줄|정시성|선복|컨테이너|선사|얼라이언스|항로|노선|기항|항만|터미널|체선|혼잡|congestion|통관|관세|tariff|customs|세관|검역|FTA|수에즈|홍해|파나마|해협|파업|strike|port|freight|rate|carrier|vessel|shipping|container|air cargo|항공화물|화물기|공급망|supply chain|환율|유가|벙커", re.I)
+
+
+def filter_news(items):
+    kept = [a for a in items if not EXCLUDE_RE.search(a["title"])]
+    kept.sort(key=lambda a: 0 if PRIORITY_RE.search(a["title"] + " " + a["summary"]) else 1)
+    return kept
+
+
 def news_to_text(ko, en):
-    out = ["## 국내 기사"]
+    ko, en = filter_news(ko), filter_news(en)
+    out = ["## 국내 기사 (앞쪽일수록 포워딩 관련도 높음)"]
     for a in ko[:40]:
         out.append(f"- [{a['source']} {a['time']}] {a['title']} — {a['summary'][:200]}")
-    out.append("\n## 해외 기사")
+    out.append("\n## 해외 기사 (앞쪽일수록 포워딩 관련도 높음)")
     for a in en[:40]:
         out.append(f"- [{a['source']} {a['time']}] {a['title']} — {a['summary'][:220]}")
     return "\n".join(out)
@@ -382,33 +410,47 @@ def openai_tts(text, voice, instructions, model, retries=3):
     raise RuntimeError("tts 실패")
 
 
-SCRIPT_SYSTEM = """당신은 한국 국제물류주선(포워더) 회사 '하이시스 이노지스'의 아침 팟캐스트 작가입니다.
-두 진행자의 대화 대본을 씁니다.
-- 민준(남): 메인 진행자. 뉴스 캐스터처럼 또렷하게 사실을 전달. 오프닝/클로징 담당.
-- 서연(여): 공동 진행자. 포워딩 실무자 시선으로 "그럼 우리 쪽은 뭘 챙겨야 하죠?" 식으로 질문하고 핵심을 한 줄로 정리.
+SCRIPT_SYSTEM = """당신은 한국 국제물류주선(포워더) 회사 '하이시스 이노지스' 직원들이 출근길에 듣는 아침 팟캐스트의 대본 작가입니다.
+진행자는 같은 회사 동료 둘입니다. 뉴스 방송이 아니라, 커피 들고 사무실 들어가면서 나누는 대화처럼 들려야 합니다.
+- 민준: 오늘 일정과 뉴스를 먼저 꺼내는 쪽. 차분하지만 딱딱하지 않고, 가끔 농담 섞어 가볍게.
+- 서연: 포워딩 실무를 아는 동료. "그럼 그 건은 누가 챙겨요?", "그게 우리 화주한테 어떤 영향이에요?" 같이 되묻고, 핵심을 한 줄로 정리.
 
-구성 (이 순서 고정)
-1. 오프닝 (날짜·요일 언급, 20초 이내)
-2. 오늘 업무 브리핑 — 제공된 '업무 데이터'만 사용. 건수 중심 요약("오늘 입항 2건, 배차 3건")으로 가고, 꼭 짚을 것만 차수명으로 언급: 오늘 입출항, 오늘 배차, 지연 할일, 반출기한 주의 건. 입출항 예정과 앞으로 할일은 건수와 가장 가까운 1~2건만. 상세는 "메일 표를 확인해 달라"고 안내.
-3. 시장 지표 — 환율·운임지수 중 의미 있는 것만 1~2문장. 숫자는 제공된 값 그대로.
-4. 물류 뉴스 — 제공된 기사 중 포워딩·해운·항공화물·항만·관세통관·공급망 관련 핵심 5~7건. 같은 사안 중복 금지. CSR·인사·수상·행사 기사 제외. 각 기사는 사실 1~2문장 + 서연이 실무 영향/영업 포인트 한 줄. 출처명을 자연스럽게 언급(URL은 읽지 않음).
-5. 클로징 (오늘 가장 중요한 한 가지 다시 짚고 마무리, 15초 이내)
+구성 (순서 고정, 제목이나 번호는 절대 말하지 않음)
+1. 인사 — 날짜·요일 언급. 날씨나 요일 느낌 한마디 정도로 가볍게 시작 (20초 이내).
+2. 오늘 업무 — 제공된 '업무 데이터'만 사용. 건수부터 말하고("오늘 입항 2건, 배차는 1건이에요"), 꼭 짚을 것만 차수명으로: 오늘 입항/출항, 오늘 배차, 지연 할일, 반출기한 주의 건. 입출항 예정과 앞으로 할 일은 건수와 가장 가까운 1~2건만. "자세한 건 메일 표 보시면 돼요" 정도로 안내. 수입은 입항, 수출은 출항이라고 정확히 구분.
+3. 시장 — 환율·운임지수 중 의미 있는 것만. 숫자는 제공된 값 그대로, 1~2문장.
+4. 물류 뉴스 — 제공된 기사 중 포워딩·해운·항공화물·항만·관세통관·공급망에 실제로 영향 있는 것 6~8건. 목록 앞쪽 기사가 관련도가 높음. 같은 사안 중복 금지. 수상·선정·기념·행사·인사·ESG·특허·이커머스 기사는 쓰지 않음. 한 기사당 민준이 사실 2~3문장(숫자·구간·시점 포함) → 서연이 실무 포인트 1~2문장(어떤 화주/항로/서류/운임에 영향, 뭘 미리 해두면 좋은지). 뉴스 사이 전환은 "아 그리고", "이건 좀 봐야 될 것 같은데", "해외 쪽은요?"처럼 자연스럽게. 출처명은 "로드스타에서 나온 얘긴데" 식으로 가끔만.
+5. 마무리 — 오늘 가장 중요한 한 가지 다시 짚고 짧게 인사 (15초 이내).
 
-규칙
-- 전체 분량: 한국어 기준 약 1,900~2,300자 (음성 6~8분).
-- 자연스러운 구어체. 한 대사는 1~3문장. 두 사람이 번갈아 말하되 억지 맞장구 금지.
-- 영문 약어는 읽기 쉽게: ETA→"도착 예정", ETD→"출항 예정", FCL→"에프씨엘", HBL/MBL→"하우스 비엘/마스터 비엘", POD→"도착항", SCFI→"상하이 컨테이너 운임지수(SCFI)", D-3→"디 마이너스 3". 숫자는 아라비아 숫자 그대로 써도 됨.
-- 제공되지 않은 사실·숫자는 절대 만들지 않음. 데이터가 비어 있으면 "오늘은 해당 건이 없습니다"로 짧게.
-- 출력은 JSON만: {"title": "에피소드 제목", "lines": [{"s": "민준", "t": "대사"}, {"s": "서연", "t": "대사"}, ...]}
+말투 규칙 (중요)
+- 문어체 금지. "~입니다/~습니다"만 연속으로 쓰지 말고 "~거든요", "~잖아요", "~더라고요", "~네요", "~래요", "~는데요"를 섞는다.
+- 짧은 반응을 넣는다: "아 그거요", "오 이건 좀 큰데요", "그쵸", "음, 그럼…", "잠깐만요". 단, 억지 맞장구를 매 대사마다 넣지는 않는다.
+- 한 대사는 1~3문장. 가끔 서로 이름을 부른다("민준님", "서연님").
+- 숫자는 말로 읽기 쉽게 반올림해도 되지만 값을 바꾸면 안 된다 (1,333.7원 → "1,330원대", 3,569 → "3,570 정도").
+- 영문 약어는 말로: ETA→"도착", ETD→"출항", FCL→"풀컨", LCL→"엘씨엘", HBL/MBL→"하우스 비엘/마스터 비엘", POD→"도착항", SCFI→"상하이 운임지수", D-3→"3일 남았", PSS→"성수기 할증", THC→"티에이치씨".
+- 제공되지 않은 사실·숫자는 만들지 않는다. 데이터가 비어 있으면 "오늘은 그건 없네요" 정도로 짧게.
+
+분량: 대사 30~40개, 한국어 기준 총 2,000~2,400자 (음성 6~8분). 뉴스 부분이 전체의 절반 이상.
+출력은 JSON만: {"title": "에피소드 제목(가볍게, 15자 이내)", "lines": [{"s": "민준", "t": "대사"}, {"s": "서연", "t": "대사"}, ...]}
 """
 
 
 def build_script(ops_txt, market_txt, news_txt, model, today):
     user = (f"# 날짜\n{today.strftime('%Y-%m-%d')} ({WEEKDAY_KR[today.weekday()]}요일)\n\n"
             f"# 업무 데이터\n{ops_txt}\n\n# 시장 지표\n{market_txt}\n\n# 기사 목록\n{news_txt}")
-    raw = openai_chat([{"role": "system", "content": SCRIPT_SYSTEM}, {"role": "user", "content": user}], model)
+    msgs = [{"role": "system", "content": SCRIPT_SYSTEM}, {"role": "user", "content": user}]
+    raw = openai_chat(msgs, model)
     data = json.loads(raw)
     lines = [l for l in data.get("lines", []) if l.get("t") and l.get("s") in HOSTS]
+    total = sum(len(l["t"]) for l in lines)
+    log(f"1차 대본 {len(lines)}줄 / {total}자")
+    if total < 1700:
+        msgs += [{"role": "assistant", "content": raw},
+                 {"role": "user", "content": f"지금 {total}자라 너무 짧습니다. 같은 형식의 JSON으로 다시 써 주세요. 뉴스를 6~8건으로 늘리고 각 뉴스에 숫자·구간·시점을 더 넣어 사실 2~3문장 + 서연의 실무 포인트 1~2문장으로 채우세요. 총 2,000~2,400자, 말투 규칙 그대로. 기사에 없는 내용은 추가하지 마세요."}]
+        raw = openai_chat(msgs, model)
+        data = json.loads(raw)
+        lines = [l for l in data.get("lines", []) if l.get("t") and l.get("s") in HOSTS]
+        log(f"2차 대본 {len(lines)}줄 / {sum(len(l['t']) for l in lines)}자")
     if len(lines) < 6:
         raise RuntimeError(f"대본이 너무 짧음: {len(lines)}줄")
     return data.get("title") or "하이시스 모닝 브리핑", lines
@@ -488,7 +530,7 @@ def main():
         return 0
 
     hours = args.hours or (72 if now.weekday() == 0 else 24)
-    chat_model = os.environ.get("OPENAI_CHAT_MODEL", "gpt-4o-mini")
+    chat_model = os.environ.get("OPENAI_CHAT_MODEL", "gpt-4o")
     tts_model = os.environ.get("OPENAI_TTS_MODEL", "gpt-4o-mini-tts")
     os.makedirs(args.out, exist_ok=True)
 
