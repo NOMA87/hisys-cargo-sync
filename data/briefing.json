@@ -1,55 +1,55 @@
 {
- "generated_at": "2026-12-04T06:12:46+09:00",
+ "generated_at": "2026-12-04T19:50:07+09:00",
  "fx": {
-  "date": "2026-12-03",
-  "prev_date": "2026-12-02",
+  "date": "2026-12-04",
+  "prev_date": "2026-12-03",
   "stale": false,
   "source": "한국은행 ECOS 매매기준율",
   "rates": {
    "USD": {
-    "rate": 1326.1,
-    "prev": 1324.7,
-    "diff": 1.4,
-    "pct": 0.11
+    "rate": 1321.0,
+    "prev": 1326.1,
+    "diff": -5.1,
+    "pct": -0.38
    },
    "CNY": {
-    "rate": 199.06,
-    "prev": 199.28,
-    "diff": -0.22,
-    "pct": -0.11
+    "rate": 198.33,
+    "prev": 199.06,
+    "diff": -0.73,
+    "pct": -0.37
    },
    "JPY100": {
-    "rate": 824.84,
-    "prev": 823.82,
-    "diff": 1.02,
-    "pct": 0.12
+    "rate": 820.9,
+    "prev": 824.84,
+    "diff": -3.94,
+    "pct": -0.48
    },
    "EUR": {
-    "rate": 1437.23,
-    "prev": 1438.69,
-    "diff": -1.46,
-    "pct": -0.1
+    "rate": 1428.93,
+    "prev": 1437.23,
+    "diff": -8.3,
+    "pct": -0.58
    }
   }
  },
  "indices": {
   "scfi": {
-   "value": 3569.54,
-   "prev": 3503.78,
-   "pct": 1.88,
-   "date": "2026-11-27",
-   "prev_date": "2026-11-20",
+   "value": 3606.44,
+   "prev": 3569.54,
+   "pct": 1.03,
+   "date": "2026-12-04",
+   "prev_date": "2026-11-27",
    "unit": "pt",
    "freq": "weekly",
    "source": "Shanghai Shipping Exchange",
    "stale": false
   },
   "ccfi": {
-   "value": 1906.81,
-   "prev": 1923.21,
-   "pct": -0.85,
-   "date": "2026-11-27",
-   "prev_date": "2026-11-20",
+   "value": 1885.8,
+   "prev": 1906.81,
+   "pct": -1.1,
+   "date": "2026-12-04",
+   "prev_date": "2026-11-27",
    "unit": "pt",
    "freq": "weekly",
    "source": "Shanghai Shipping Exchange",
