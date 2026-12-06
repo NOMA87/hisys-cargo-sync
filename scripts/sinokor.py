@@ -312,7 +312,7 @@ def fetch_sinokor_schedule(pol_un, pod_un, ref_date, vessel_name_str):
     pod_rows = [r for r in rows if _port_match(r["port"], pod_un) and _iso(r["arrival"])]
     after = sorted((r for r in pod_rows if _iso(r["arrival"]) >= etd), key=lambda r: _iso(r["arrival"]))
     if after:
-        eta, wharf = _iso(after[0]["arrival"]), after[0]["wharf"]
+        eta, wharf = (_iso(after[0].get("berth") or "") or _iso(after[0]["arrival"])), after[0]["wharf"]  # v1.1: ETA = 접안(Berth) 우선, 없으면 Arrival
     return {
         "vesselName": pol_row["vesselName"],
         "voyageNumber": pol_row["voyage"],
