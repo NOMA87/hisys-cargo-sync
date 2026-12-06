@@ -32,6 +32,8 @@ v3.1: 장금상선 e-Service 모선별 스케줄 어댑터 추가 (SINOKOR-FIRST
 v3.2: COSCO COP 스케줄 API 어댑터 추가 (COSCO-FIRST / COSCO-FALLBACK, cosco.py)
       — COSCO_APP_KEY / COSCO_SECRET_KEY 필요. 도시 UUID는 e-Lines 공개검색으로 조회
       — COSCO/OOCL 공동운항 선박도 반환되므로 fallback 으로도 유효
+v3.3: 남성해운 NS e-service 선박별 스케줄 어댑터 추가 (NAMSUNG-FIRST / NAMSUNG-FALLBACK, namsung.py)
+      — 비로그인 JSON 엔드포인트. ETA 는 접안(ETB) 기준
 """
 import os
 import sys
@@ -51,9 +53,11 @@ from unipass import (
     kmtc_from_candidates, fetch_maersk_schedule, maersk_enabled,
 )
 from sinokor import fetch_sinokor_schedule
+from namsung import fetch_namsung_schedule
 from cosco import fetch_cosco_schedule, cosco_enabled
 
 SINOKOR_PREFIXES = ("SINOKOR ", "HEUNG-A ", "HEUNGA ", "PEGASUS ")   # v3.1: 장금/흥아 자사선
+NAMSUNG_PREFIXES = ("STAR ", "STARSHIP ")                            # v3.3: 남성해운 자사선 (STAR FRONTIER 등)
 COSCO_PREFIXES = ("COSCO ", "CSCL ", "XIN ", "OOCL ")                  # v3.2: COSCO/OOCL 자사선
 MAERSK_PREFIXES = ("MAERSK ", "SEALAND ", "MSK ")
 
@@ -97,12 +101,13 @@ def lookup_schedule(pol, pod, ref, period_date, vessel_str, mbl=""):
     """HMM/KMTC 조회 순서를 선명에 따라 결정하고 첫 매칭 결과 반환.
 
     반환: (matched, source)  source ∈ {"HMM-FIRST", "MAERSK-FIRST", "KMTC", "KMTC-ALT(..)",
-                                        "HMM-FALLBACK", "MAERSK-FALLBACK", "SINOKOR-*", "COSCO-*", None}
+                                        "HMM-FALLBACK", "MAERSK-FALLBACK", "SINOKOR-*", "NAMSUNG-*", "COSCO-*", None}
     """
     up = vessel_str.strip().upper()
     is_hmm = up.startswith("HMM ")
     is_maersk = up.startswith(MAERSK_PREFIXES)
     is_sinokor = up.startswith(SINOKOR_PREFIXES)
+    is_namsung = up.startswith(NAMSUNG_PREFIXES)
     is_cosco = is_cosco_vessel(up)
     if is_hmm:
         matched = fetch_hmm_schedule(pol, pod, ref, vessel_str)
@@ -124,6 +129,14 @@ def lookup_schedule(pol, pod, ref, period_date, vessel_str, mbl=""):
             matched = None
         if matched:
             return matched, "SINOKOR-FIRST"
+    if is_namsung:
+        try:
+            matched = fetch_namsung_schedule(pol, pod, ref, vessel_str)
+        except Exception as e:
+            print(f"  [NAMSUNG-FIRST-ERR] {vessel_str}: {e}")
+            matched = None
+        if matched:
+            return matched, "NAMSUNG-FIRST"
     if is_cosco and cosco_enabled():
         try:
             matched = fetch_cosco_schedule(pol, pod, ref, vessel_str)
@@ -168,6 +181,15 @@ def lookup_schedule(pol, pod, ref, period_date, vessel_str, mbl=""):
             matched = None
         if matched:
             return matched, "SINOKOR-FALLBACK"
+    if not is_namsung:
+        # v3.3: 남성 e-service fallback (남성 자사선 + 공동운항 선박 대비)
+        try:
+            matched = fetch_namsung_schedule(pol, pod, ref, vessel_str)
+        except Exception as e:
+            print(f"  [NAMSUNG-FALLBACK-ERR] {vessel_str}: {e}")
+            matched = None
+        if matched:
+            return matched, "NAMSUNG-FALLBACK"
     if not is_cosco and cosco_enabled():
         # v3.2: COSCO COP fallback (COSCO/OOCL + 공동운항 선박 대비)
         try:
