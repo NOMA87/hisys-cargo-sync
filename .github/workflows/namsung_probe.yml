@@ -1,0 +1,35 @@
+name: Namsung e-service 연결 점검
+
+on:
+  workflow_dispatch:
+    inputs:
+      vessel:
+        description: "선명 항차"
+        required: false
+        default: "STAR FRONTIER 2623N"
+      pol:
+        description: "POL UN/LOCODE"
+        required: false
+        default: "CNXMN"
+      pod:
+        description: "POD UN/LOCODE"
+        required: false
+        default: "KRPTK"
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Reachability (HTTP status only)
+        run: |
+          curl -s -o /dev/null -w "ebiz.namsung.co.kr GET / -> %{http_code}\n" https://ebiz.namsung.co.kr/ || true
+      - name: Probe
+        env:
+          PYTHONIOENCODING: utf-8
+        run: |
+          python scripts/namsung.py --vessel "${{ github.event.inputs.vessel }}" --pol "${{ github.event.inputs.pol }}" --pod "${{ github.event.inputs.pod }}"
