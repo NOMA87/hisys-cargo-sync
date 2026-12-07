@@ -1,9 +1,9 @@
 {
- "generated_at": "2026-12-04T19:50:07+09:00",
+ "generated_at": "2026-12-07T11:55:00+09:00",
  "fx": {
   "date": "2026-12-04",
   "prev_date": "2026-12-03",
-  "stale": false,
+  "stale": true,
   "source": "한국은행 ECOS 매매기준율",
   "rates": {
    "USD": {
@@ -30,7 +30,8 @@
     "diff": -8.3,
     "pct": -0.58
    }
-  }
+  },
+  "error": "GET 실패 https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/731Y001/D/20261125/20261207/0000001: <urlopen error timed out>"
  },
  "indices": {
   "scfi": {
@@ -58,21 +59,21 @@
   "wci": {
    "value": 4308.0,
    "pct": null,
-   "date": "2026-12-04",
+   "date": "2026-12-07",
    "unit": "USD/40ft",
    "freq": "weekly",
    "source": "Drewry",
    "stale": false
   },
   "bdi": {
-   "value": 3229.0,
-   "pct": 2.83,
-   "date": "2026-12-03",
+   "value": 3298.0,
+   "pct": 2.14,
+   "date": "2026-12-04",
    "unit": "pt",
    "freq": "daily",
    "source": "Baltic Exchange via Trading Economics",
    "stale": false,
-   "prev": 3140.0
+   "prev": 3229.0
   }
  }
 }
