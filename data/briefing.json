@@ -1,37 +1,36 @@
 {
- "generated_at": "2026-12-07T11:55:00+09:00",
+ "generated_at": "2026-12-08T16:18:31+09:00",
  "fx": {
-  "date": "2026-12-04",
-  "prev_date": "2026-12-03",
-  "stale": true,
+  "date": "2026-12-08",
+  "prev_date": "2026-12-07",
+  "stale": false,
   "source": "한국은행 ECOS 매매기준율",
   "rates": {
    "USD": {
-    "rate": 1321.0,
-    "prev": 1326.1,
-    "diff": -5.1,
-    "pct": -0.38
+    "rate": 1315.2,
+    "prev": 1317.3,
+    "diff": -2.1,
+    "pct": -0.16
    },
    "CNY": {
-    "rate": 198.33,
-    "prev": 199.06,
-    "diff": -0.73,
-    "pct": -0.37
+    "rate": 197.2,
+    "prev": 197.55,
+    "diff": -0.35,
+    "pct": -0.18
    },
    "JPY100": {
-    "rate": 820.9,
-    "prev": 824.84,
-    "diff": -3.94,
-    "pct": -0.48
+    "rate": 820.1,
+    "prev": 819.7,
+    "diff": 0.4,
+    "pct": 0.05
    },
    "EUR": {
-    "rate": 1428.93,
-    "prev": 1437.23,
-    "diff": -8.3,
-    "pct": -0.58
+    "rate": 1429.56,
+    "prev": 1425.78,
+    "diff": 3.78,
+    "pct": 0.27
    }
-  },
-  "error": "GET 실패 https://ecos.bok.or.kr/api/StatisticSearch/sample/json/kr/1/10/731Y001/D/20261125/20261207/0000001: <urlopen error timed out>"
+  }
  },
  "indices": {
   "scfi": {
@@ -59,21 +58,21 @@
   "wci": {
    "value": 4308.0,
    "pct": null,
-   "date": "2026-12-07",
+   "date": "2026-12-08",
    "unit": "USD/40ft",
    "freq": "weekly",
    "source": "Drewry",
    "stale": false
   },
   "bdi": {
-   "value": 3298.0,
-   "pct": 2.14,
-   "date": "2026-12-04",
+   "value": 3295.0,
+   "pct": -0.09,
+   "date": "2026-12-07",
    "unit": "pt",
    "freq": "daily",
    "source": "Baltic Exchange via Trading Economics",
    "stale": false,
-   "prev": 3229.0
+   "prev": 3298.0
   }
  }
 }
