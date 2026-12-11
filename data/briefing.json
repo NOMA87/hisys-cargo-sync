@@ -1,78 +1,78 @@
 {
- "generated_at": "2026-12-10T18:58:37+09:00",
+ "generated_at": "2026-12-11T20:11:21+09:00",
  "fx": {
-  "date": "2026-12-10",
-  "prev_date": "2026-12-09",
+  "date": "2026-12-11",
+  "prev_date": "2026-12-10",
   "stale": false,
   "source": "한국은행 ECOS 매매기준율",
   "rates": {
    "USD": {
-    "rate": 1320.0,
-    "prev": 1316.8,
-    "diff": 3.2,
-    "pct": 0.24
+    "rate": 1319.6,
+    "prev": 1320.0,
+    "diff": -0.4,
+    "pct": -0.03
    },
    "CNY": {
-    "rate": 197.62,
-    "prev": 197.5,
-    "diff": 0.12,
+    "rate": 197.73,
+    "prev": 197.62,
+    "diff": 0.11,
     "pct": 0.06
    },
    "JPY100": {
-    "rate": 819.44,
-    "prev": 819.13,
-    "diff": 0.31,
-    "pct": 0.04
+    "rate": 816.53,
+    "prev": 819.44,
+    "diff": -2.91,
+    "pct": -0.36
    },
    "EUR": {
-    "rate": 1437.48,
-    "prev": 1430.37,
-    "diff": 7.11,
-    "pct": 0.5
+    "rate": 1420.29,
+    "prev": 1437.48,
+    "diff": -17.19,
+    "pct": -1.2
    }
   }
  },
  "indices": {
   "scfi": {
-   "value": 3606.44,
-   "prev": 3569.54,
-   "pct": 1.03,
-   "date": "2026-12-04",
-   "prev_date": "2026-11-27",
+   "value": 3715.63,
+   "prev": 3606.44,
+   "pct": 3.03,
+   "date": "2026-12-11",
+   "prev_date": "2026-12-04",
    "unit": "pt",
    "freq": "weekly",
    "source": "Shanghai Shipping Exchange",
    "stale": false
   },
   "ccfi": {
-   "value": 1885.8,
-   "prev": 1906.81,
-   "pct": -1.1,
-   "date": "2026-12-04",
-   "prev_date": "2026-11-27",
+   "value": 1917.29,
+   "prev": 1885.8,
+   "pct": 1.67,
+   "date": "2026-12-11",
+   "prev_date": "2026-12-04",
    "unit": "pt",
    "freq": "weekly",
    "source": "Shanghai Shipping Exchange",
    "stale": false
   },
   "wci": {
-   "value": 4308.0,
+   "value": 4358.0,
    "pct": null,
-   "date": "2026-12-10",
+   "date": "2026-12-11",
    "unit": "USD/40ft",
    "freq": "weekly",
    "source": "Drewry",
    "stale": false
   },
   "bdi": {
-   "value": 3357.0,
-   "pct": 0.63,
-   "date": "2026-12-09",
+   "value": 3273.0,
+   "pct": -2.5,
+   "date": "2026-12-10",
    "unit": "pt",
    "freq": "daily",
    "source": "Baltic Exchange via Trading Economics",
    "stale": false,
-   "prev": 3336.0
+   "prev": 3357.0
   }
  }
 }
