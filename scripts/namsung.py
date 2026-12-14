@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-남성해운(Namsung) NS e-service 선박별 스케줄 어댑터 (v1.1)
+남성해운(Namsung) NS e-service 선박별 스케줄 어댑터 (v1.2)
 
 선사 API가 없어 ebiz.namsung.co.kr 의 "스케줄 > 선박별" 화면이 쓰는 JSON 엔드포인트를 그대로 호출한다.
 로그인 불필요 (화면 자체가 비로그인 공개 메뉴).
@@ -236,6 +236,18 @@ def fetch_namsung_schedule(pol_un, pod_un, ref_date, vessel_name_str):
         pol_row = pol_rows[0]
         etd = pol_row["etd"]
         pod_rows = [r for r in rows if r["port"] == pod and (r["etb"] or r["eta"] or "") >= etd]
+        if not pod_rows:
+            # v1.2: 남성은 항차를 구간별로 쪼개므로 POD 기항이 다음 항차에 있을 수 있음 → 이후 항차 2개까지 이어서 탐색
+            names = [v for v, _ in fetch_voy_list(code)]
+            idx = names.index(cand) if cand in names else -1
+            for nxt in names[idx + 1: idx + 3] if idx >= 0 else []:
+                more = fetch_vessel_schedule(code, nxt)
+                pod_rows = [r for r in more if r["port"] == pod and (r["etb"] or r["eta"] or "") >= etd]
+                if pod_rows:
+                    print(f"  [NS-NEXTVOY] {name} {cand}: POD {pod} 를 {nxt} 에서 찾음", flush=True)
+                    break
+            if not pod_rows:
+                print(f"  [NS-NOPOD] {name} {cand}: POD {pod} 없음 (기항: {','.join(r['port'] for r in rows)})", flush=True)
         eta, wharf = None, ""
         if pod_rows:
             pr = pod_rows[0]
