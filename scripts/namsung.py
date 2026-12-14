@@ -50,6 +50,7 @@ _SCH_CACHE = {}            # (code, voy) → rows
 PORT_ALIAS = {
     "KRKWA": "KRKAN", "CNXAM": "CNXMN", "CNNBG": "CNNGB",
     "CNXGA": "CNTXG", "CNTAC": "CNTAG", "CNYAT": "CNYNT",
+    "PHMNN": "PHMNL", "PHMNS": "PHMNL",   # 남성은 마닐라 North/South Harbour 를 별도 코드로 씀
 }
 
 _cj = http.cookiejar.CookieJar()
