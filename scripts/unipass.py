@@ -798,23 +798,51 @@ def fetch_kmtc_schedule(pol_un, pod_un, period_date, week_term=4, from_code=None
             _KMTC_CACHE[ck] = []
             return []
     vessels = []
+    ts_count = 0
     for sched in data if isinstance(data, list) else []:
         pod_trml = (sched.get("dischargeTerminalCode") or "").strip()
         cls = (sched.get("cargoCutOffTime") or "").strip()
-        for v in sched.get("vessel", []):
-            if v.get("vesselName"):
-                vessels.append({
-                    "vesselName": v.get("vesselName", "").strip(),
-                    "voyageNumber": (v.get("voyageNumber") or "").strip(),
-                    "etd": v.get("vesselDepartureDate"),
-                    "eta": v.get("vesselArrivalDate"),
-                    "loadPort": v.get("loadPortCode"),
-                    "dischargePort": v.get("dischargePortCode"),
-                    "podTerminal": pod_trml,
-                    "cls": cls,
-                })
+        legs = [v for v in sched.get("vessel", []) if v.get("vesselName")]
+        if len(legs) > 1:
+            # v2.36: 환적(T/S) 스케줄 — 1st 선박 출항 + 최종 선박 도착으로 합친 항목을 먼저 넣는다
+            #        (match 는 리스트 순서대로 첫 일치를 반환하므로 합친 항목이 우선)
+            first, last = legs[0], legs[-1]
+            ts_count += 1
+            vessels.append({
+                "vesselName": first.get("vesselName", "").strip(),
+                "voyageNumber": (first.get("voyageNumber") or "").strip(),
+                "etd": first.get("vesselDepartureDate"),
+                "eta": last.get("vesselArrivalDate"),
+                "loadPort": first.get("loadPortCode"),
+                "dischargePort": last.get("dischargePortCode"),
+                "podTerminal": pod_trml,
+                "cls": cls,
+                "ts": " > ".join(f"{v.get('vesselName','').strip()} {(v.get('voyageNumber') or '').strip()}".strip()
+                                 for v in legs[1:]),
+                "tsPort": first.get("dischargePortCode"),
+            })
+        for v in legs:
+            vessels.append({
+                "vesselName": v.get("vesselName", "").strip(),
+                "voyageNumber": (v.get("voyageNumber") or "").strip(),
+                "etd": v.get("vesselDepartureDate"),
+                "eta": v.get("vesselArrivalDate"),
+                "loadPort": v.get("loadPortCode"),
+                "dischargePort": v.get("dischargePortCode"),
+                "podTerminal": pod_trml,
+                "cls": cls,
+            })
+    if isinstance(data, list) and data and not getattr(fetch_kmtc_schedule, "_dbg", False):
+        # 진단(실행당 1회): 응답 구조 — 환적(T/S) 스케줄 식별용
+        fetch_kmtc_schedule._dbg = True
+        d0 = data[0]
+        print(f"  [KMTC-DEBUG] sched keys={sorted(d0.keys())}", flush=True)
+        v0 = (d0.get("vessel") or [{}])[0]
+        print(f"  [KMTC-DEBUG] vessel keys={sorted(v0.keys())}", flush=True)
+        multi = [x for x in data if len(x.get("vessel") or []) > 1]
+        print(f"  [KMTC-DEBUG] schedules={len(data)} multi-leg={len(multi)}", flush=True)
     _KMTC_CACHE[ck] = vessels
-    print(f"  [KMTC-OK] {kmtc_from}->{kmtc_to} {period_date} vessels={len(vessels)}", flush=True)
+    print(f"  [KMTC-OK] {kmtc_from}->{kmtc_to} {period_date} vessels={len(vessels)}" + (f" (T/S {ts_count})" if ts_count else ""), flush=True)
     return vessels
 
 

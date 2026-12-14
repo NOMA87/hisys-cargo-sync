@@ -32,6 +32,7 @@ v3.1: 장금상선 e-Service 모선별 스케줄 어댑터 추가 (SINOKOR-FIRST
 v3.2: COSCO COP 스케줄 API 어댑터 추가 (COSCO-FIRST / COSCO-FALLBACK, cosco.py)
       — COSCO_APP_KEY / COSCO_SECRET_KEY 필요. 도시 UUID는 e-Lines 공개검색으로 조회
       — COSCO/OOCL 공동운항 선박도 반환되므로 fallback 으로도 유효
+v3.4: KMTC 환적(T/S) 스케줄 지원 — 1st 선박 출항 + 최종 선박 도착 ETA (unipass.fetch_kmtc_schedule v2.36)
 v3.3: 남성해운 NS e-service 선박별 스케줄 어댑터 추가 (NAMSUNG-FIRST / NAMSUNG-FALLBACK, namsung.py)
       — 비로그인 JSON 엔드포인트. ETA 는 접안(ETB) 기준
 """
@@ -135,8 +136,12 @@ def lookup_schedule(pol, pod, ref, period_date, vessel_str, mbl=""):
         except Exception as e:
             print(f"  [NAMSUNG-FIRST-ERR] {vessel_str}: {e}")
             matched = None
-        if matched:
+        if matched and matched.get("eta"):
             return matched, "NAMSUNG-FIRST"
+        # v3.4: 남성 로테이션에 POD 가 없는(환적) 건은 KMTC 등 다른 소스에서 최종 ETA 를 찾고, 없으면 ETD-only 로 사용
+        ns_partial = matched
+    else:
+        ns_partial = None
     if is_cosco and cosco_enabled():
         try:
             matched = fetch_cosco_schedule(pol, pod, ref, vessel_str)
@@ -205,6 +210,8 @@ def lookup_schedule(pol, pod, ref, period_date, vessel_str, mbl=""):
             f"{v.get('vesselName', '')} {v.get('voyageNumber', '')}({(v.get('etd') or '')[:10]})"
             for v in seen[:20])
         print(f"    [KMTC-CANDIDATES] {len(seen)}척: {names}")
+    if ns_partial:
+        return ns_partial, "NAMSUNG-FIRST"
     return None, None
 
 
@@ -333,7 +340,8 @@ def main():
         else:
             stats["matched"] += 1
             tag = "MATCH:"
-        log(f"{tag} {matched['vesselName']} {matched['voyageNumber']} ETD={matched.get('etd')} ETA={matched.get('eta')}")
+        ts_note = f" (T/S @{matched.get('tsPort')} → {matched.get('ts')})" if matched.get("ts") else ""
+        log(f"{tag} {matched['vesselName']} {matched['voyageNumber']} ETD={matched.get('etd')} ETA={matched.get('eta')}{ts_note}")
 
     now = datetime.now(KST)
     elapsed = (now - started).total_seconds()
