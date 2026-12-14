@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-남성해운(Namsung) NS e-service 선박별 스케줄 어댑터 (v1.0)
+남성해운(Namsung) NS e-service 선박별 스케줄 어댑터 (v1.1)
 
 선사 API가 없어 ebiz.namsung.co.kr 의 "스케줄 > 선박별" 화면이 쓰는 JSON 엔드포인트를 그대로 호출한다.
 로그인 불필요 (화면 자체가 비로그인 공개 메뉴).
@@ -65,13 +65,38 @@ def _std(un_code):
     return PORT_ALIAS.get(c, c)
 
 
+_BOOT = {"done": False}
+
+
+def _bootstrap(timeout=20):
+    """v1.1: 브라우저처럼 세션 쿠키를 먼저 받는다 (쿠키 없이 POST 하면 400 Bad Request)."""
+    if _BOOT["done"]:
+        return
+    _BOOT["done"] = True
+    for path in ("/", "/cm/jsp/sessionInfo.jsp"):
+        try:
+            req = urllib.request.Request(NAMSUNG_BASE + path, headers={
+                "User-Agent": USER_AGENT,
+                "Accept": "text/html,application/xhtml+xml,*/*;q=0.8",
+                "Accept-Language": "ko-KR,ko;q=0.9,en;q=0.8",
+            })
+            with _opener.open(req, timeout=timeout) as resp:
+                resp.read(65536)
+            print(f"  [NS-OK] bootstrap {path} cookies={len(_cj)}", flush=True)
+        except Exception as e:
+            print(f"  [NS-ERR] bootstrap {path}: {e}", flush=True)
+
+
 def _post(path, dma, timeout=25):
+    _bootstrap()
     body = json.dumps({"dma_search": dict(dma, uiNo=UI_NO)}).encode("utf-8")
     req = urllib.request.Request(NAMSUNG_BASE + path, data=body, headers={
         "User-Agent": USER_AGENT,
         "Accept": "application/json",
         "Content-Type": "application/json;charset=UTF-8",
         "X-Requested-With": "XMLHttpRequest",
+        "Accept-Language": "ko-KR,ko;q=0.9,en;q=0.8",
+        "Origin": NAMSUNG_BASE,
         "Referer": NAMSUNG_BASE + "/",
     })
     time.sleep(0.3)
