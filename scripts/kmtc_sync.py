@@ -32,6 +32,7 @@ v3.1: 장금상선 e-Service 모선별 스케줄 어댑터 추가 (SINOKOR-FIRST
 v3.2: COSCO COP 스케줄 API 어댑터 추가 (COSCO-FIRST / COSCO-FALLBACK, cosco.py)
       — COSCO_APP_KEY / COSCO_SECRET_KEY 필요. 도시 UUID는 e-Lines 공개검색으로 조회
       — COSCO/OOCL 공동운항 선박도 반환되므로 fallback 으로도 유효
+v3.5: KMTC 도착항 대체 코드 조회 (마닐라 North/South, unipass.kmtc_to_candidates)
 v3.4: KMTC 환적(T/S) 스케줄 지원 — 1st 선박 출항 + 최종 선박 도착 ETA (unipass.fetch_kmtc_schedule v2.36)
 v3.3: 남성해운 NS e-service 선박별 스케줄 어댑터 추가 (NAMSUNG-FIRST / NAMSUNG-FALLBACK, namsung.py)
       — 비로그인 JSON 엔드포인트. ETA 는 접안(ETB) 기준
@@ -51,7 +52,7 @@ from notion_api import (
 )
 from unipass import (
     fetch_kmtc_schedule, match_kmtc_vessel, get_port_tz, match_terminal, fetch_hmm_schedule,
-    kmtc_from_candidates, fetch_maersk_schedule, maersk_enabled,
+    kmtc_from_candidates, kmtc_to_candidates, fetch_maersk_schedule, maersk_enabled,
 )
 from sinokor import fetch_sinokor_schedule
 from namsung import fetch_namsung_schedule
@@ -153,11 +154,12 @@ def lookup_schedule(pol, pod, ref, period_date, vessel_str, mbl=""):
     # v2.7: 선적항 코드 후보(코드표 → MBL 접두 → 뒤 3자리) 순으로 매칭될 때까지 조회
     seen = []   # v2.8: NOMATCH 시 조회된 선박 목록 로그용
     for idx, from_code in enumerate(kmtc_from_candidates(pol, mbl)):
-        vessels = fetch_kmtc_schedule(pol, pod, period_date, 4, from_code=from_code)
-        matched = match_kmtc_vessel(vessels, vessel_str)
-        if matched:
-            return matched, ("KMTC" if idx == 0 else f"KMTC-ALT({from_code})")
-        seen.extend(vessels or [])
+        for jdx, to_code in enumerate(kmtc_to_candidates(pod)):
+            vessels = fetch_kmtc_schedule(pol, pod, period_date, 4, from_code=from_code, to_code=to_code)
+            matched = match_kmtc_vessel(vessels, vessel_str)
+            if matched:
+                return matched, ("KMTC" if idx == 0 and jdx == 0 else f"KMTC-ALT({from_code}->{to_code})")
+            seen.extend(vessels or [])
     if not is_hmm:
         # v2.4: KMTC에 없으면 HMM portSchedule로 fallback (HMM + 공동운항 선박)
         # fallback 실패는 오류가 아니라 NOMATCH로 집계

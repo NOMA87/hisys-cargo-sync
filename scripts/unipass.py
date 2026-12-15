@@ -759,7 +759,23 @@ _KMTC_CACHE = {}   # (from, to, period_date, week_term) → vessels
 _HMM_CACHE = {}    # (port, date_from, date_to) → rows
 
 
-def fetch_kmtc_schedule(pol_un, pod_un, period_date, week_term=4, from_code=None):
+# v2.37: KMTC 도착항 대체 코드 — KMTC 는 일부 항구를 세분 코드로 운영 (마닐라 North/South 등)
+KMTC_TO_ALT = {
+    "PHMNL": ["MNN", "MNS"],   # NORTH MANILA / SOUTH MANILA
+}
+
+
+def kmtc_to_candidates(pod_un):
+    """도착항 KMTC 코드 후보 (코드표 → 대체 코드), 중복 제거."""
+    main, _ = _kmtc_code(pod_un)
+    out = [main] if main else []
+    for c in KMTC_TO_ALT.get((pod_un or "").strip().upper(), []):
+        if c not in out:
+            out.append(c)
+    return out
+
+
+def fetch_kmtc_schedule(pol_un, pod_un, period_date, week_term=4, from_code=None, to_code=None):
     """KMTC ptpSchedule 호출 -> vessel 리스트 (실행 중 캐싱).
 
     429(Too Many Requests)는 10초·20초·30초 간격으로 최대 3회 재시도 (v2.35).
@@ -771,6 +787,8 @@ def fetch_kmtc_schedule(pol_un, pod_un, period_date, week_term=4, from_code=None
     kmtc_to, _pod = _kmtc_code(pod_un)
     if from_code:  # v2.34: 대체 선적항 코드 (MBL 접두 / 뒤 3자리)
         kmtc_from = from_code
+    if to_code:    # v2.37: 대체 도착항 코드
+        kmtc_to = to_code
     if not kmtc_from or not kmtc_to:
         print(f"  [KMTC-NOPORT] {_pol}->{_pod}", flush=True)
         return []
