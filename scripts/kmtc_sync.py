@@ -188,8 +188,9 @@ def lookup_schedule(pol, pod, ref, period_date, vessel_str, mbl=""):
             matched = None
         if matched:
             return matched, "SINOKOR-FALLBACK"
-    if not is_namsung:
+    if not is_namsung and not up.startswith("KMTC "):
         # v3.3: 남성 e-service fallback (남성 자사선 + 공동운항 선박 대비)
+        # v3.5: KMTC 자사선(KMTC ○○○)은 남성 데이터로 대체하지 않음 — 같은 배라도 선사별 ETA 기준이 달라 KMTC 화면과 어긋남
         try:
             matched = fetch_namsung_schedule(pol, pod, ref, vessel_str)
         except Exception as e:
@@ -234,7 +235,8 @@ def build_payload(matched, props, pol, pod, is_export):
         payload["캘린더 표기"] = payload[cal_key]
 
     # v2.1: POD 터미널 사전 확보 (비어있을 때만 — 유니패스 실제값 우선)
-    if matched.get("podTerminal") and not extract_prop(props, "POD 터미널", "select"):
+    # v3.5: 국내 POD 에만 적용 — 해외 터미널명(예: Manila International Container Terminal)이 국내 키워드(ICT)에 오매칭되는 것 방지
+    if pod.upper().startswith("KR") and matched.get("podTerminal") and not extract_prop(props, "POD 터미널", "select"):
         pod_terminal, _ = match_terminal(matched["podTerminal"])
         if pod_terminal:
             payload["POD 터미널"] = {"select": {"name": pod_terminal}}
