@@ -1,34 +1,34 @@
 {
- "generated_at": "2026-12-14T18:43:11+09:00",
+ "generated_at": "2026-12-16T00:45:57+09:00",
  "fx": {
-  "date": "2026-12-14",
-  "prev_date": "2026-12-11",
+  "date": "2026-12-15",
+  "prev_date": "2026-12-14",
   "stale": false,
   "source": "한국은행 ECOS 매매기준율",
   "rates": {
    "USD": {
-    "rate": 1331.5,
-    "prev": 1319.6,
-    "diff": 11.9,
-    "pct": 0.9
+    "rate": 1321.5,
+    "prev": 1331.5,
+    "diff": -10.0,
+    "pct": -0.75
    },
    "CNY": {
-    "rate": 199.39,
-    "prev": 197.73,
-    "diff": 1.66,
-    "pct": 0.84
+    "rate": 197.57,
+    "prev": 199.39,
+    "diff": -1.82,
+    "pct": -0.91
    },
    "JPY100": {
-    "rate": 824.82,
-    "prev": 816.53,
-    "diff": 8.29,
-    "pct": 1.02
+    "rate": 816.57,
+    "prev": 824.82,
+    "diff": -8.25,
+    "pct": -1.0
    },
    "EUR": {
-    "rate": 1436.42,
-    "prev": 1420.29,
-    "diff": 16.13,
-    "pct": 1.14
+    "rate": 1419.42,
+    "prev": 1436.42,
+    "diff": -17.0,
+    "pct": -1.18
    }
   }
  },
@@ -58,21 +58,21 @@
   "wci": {
    "value": 4358.0,
    "pct": null,
-   "date": "2026-12-14",
+   "date": "2026-12-16",
    "unit": "USD/40ft",
    "freq": "weekly",
    "source": "Drewry",
    "stale": false
   },
   "bdi": {
-   "value": 3247.0,
-   "pct": -0.79,
-   "date": "2026-12-11",
+   "value": 3223.0,
+   "pct": -0.49,
+   "date": "2026-12-15",
    "unit": "pt",
    "freq": "daily",
    "source": "Baltic Exchange via Trading Economics",
    "stale": false,
-   "prev": 3273.0
+   "prev": 3239.0
   }
  }
 }
