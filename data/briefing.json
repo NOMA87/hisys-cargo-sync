@@ -1,34 +1,34 @@
 {
- "generated_at": "2026-12-16T18:38:02+09:00",
+ "generated_at": "2026-12-17T10:56:00+09:00",
  "fx": {
-  "date": "2026-12-16",
-  "prev_date": "2026-12-15",
+  "date": "2026-12-17",
+  "prev_date": "2026-12-16",
   "stale": false,
   "source": "한국은행 ECOS 매매기준율",
   "rates": {
    "USD": {
-    "rate": 1335.7,
-    "prev": 1321.5,
-    "diff": 14.2,
-    "pct": 1.07
+    "rate": 1350.8,
+    "prev": 1335.7,
+    "diff": 15.1,
+    "pct": 1.13
    },
    "CNY": {
-    "rate": 199.48,
-    "prev": 197.57,
-    "diff": 1.91,
-    "pct": 0.97
+    "rate": 200.82,
+    "prev": 199.48,
+    "diff": 1.34,
+    "pct": 0.67
    },
    "JPY100": {
-    "rate": 825.58,
-    "prev": 816.57,
-    "diff": 9.01,
-    "pct": 1.1
+    "rate": 832.75,
+    "prev": 825.58,
+    "diff": 7.17,
+    "pct": 0.87
    },
    "EUR": {
-    "rate": 1437.68,
-    "prev": 1419.42,
-    "diff": 18.26,
-    "pct": 1.29
+    "rate": 1441.17,
+    "prev": 1437.68,
+    "diff": 3.49,
+    "pct": 0.24
    }
   }
  },
@@ -58,22 +58,21 @@
   "wci": {
    "value": 4358.0,
    "pct": null,
-   "date": "2026-12-16",
+   "date": "2026-12-17",
    "unit": "USD/40ft",
    "freq": "weekly",
    "source": "Drewry",
    "stale": false
   },
   "bdi": {
-   "value": 3223.0,
-   "pct": -0.49,
-   "date": "2026-12-15",
+   "value": 3193.0,
+   "pct": -0.93,
+   "date": "2026-12-16",
    "unit": "pt",
    "freq": "daily",
    "source": "Baltic Exchange via Trading Economics",
-   "stale": true,
-   "prev": 3239.0,
-   "error": "요약 문장 매칭 실패: Baltic Dry Index fell 0.5% to 3,223 on Tuesday, its lowest level since December 2. The capesize index, which typically t"
+   "stale": false,
+   "prev": 3223.0
   }
  }
 }
