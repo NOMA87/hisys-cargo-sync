@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-남성해운(Namsung) NS e-service 선박별 스케줄 어댑터 (v1.2)
+남성해운(Namsung) NS e-service 선박별 스케줄 어댑터 (v1.3)
 
 선사 API가 없어 ebiz.namsung.co.kr 의 "스케줄 > 선박별" 화면이 쓰는 JSON 엔드포인트를 그대로 호출한다.
 로그인 불필요 (화면 자체가 비로그인 공개 메뉴).
@@ -211,8 +211,10 @@ def _candidate_voys(code, voy, ref_date):
             return abs((datetime.strptime(item[1], "%Y%m%d") - base).days)
         except Exception:
             return 9999
-    for v, _ in sorted(voys, key=dist):
-        if v not in cands:
+    # v1.3: 날짜 근접 항차는 기준일 ±10일 이내만 — 아직 사이트에 안 올라온 미래 항차(예: 2월 2705E)를
+    #       엉뚱한 과거/현재 항차(2701W)로 매칭해 ETD 를 덮어쓰는 사고 방지
+    for v, d in sorted(voys, key=dist):
+        if v not in cands and dist((v, d)) <= 10:
             cands.append(v)
     # 사이트에 없는 항차(노션 표기 오류 등)는 그대로 한 번 시도하되 목록에 있는 것을 우선
     cands = [c for c in cands if c in names] + [c for c in cands if c not in names]
@@ -236,6 +238,13 @@ def fetch_namsung_schedule(pol_un, pod_un, ref_date, vessel_name_str):
             continue
         pol_row = pol_rows[0]
         etd = pol_row["etd"]
+        try:
+            _base = datetime.strptime((ref_date or "")[:10], "%Y-%m-%d")
+            if abs((datetime.strptime(etd[:10], "%Y-%m-%d") - _base).days) > 10:
+                print(f"  [NS-FAR] {name} {cand}: ETD {etd[:10]} 가 기준일 {ref_date[:10]} 과 10일 넘게 차이 → 무시", flush=True)
+                continue
+        except Exception:
+            pass
         pod_rows = [r for r in rows if r["port"] == pod and (r["etb"] or r["eta"] or "") >= etd]
         if not pod_rows:
             # v1.2: 남성은 항차를 구간별로 쪼개므로 POD 기항이 다음 항차에 있을 수 있음 → 이후 항차 2개까지 이어서 탐색
