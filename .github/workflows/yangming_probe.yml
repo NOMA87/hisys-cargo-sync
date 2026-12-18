@@ -1,0 +1,33 @@
+name: Yangming API 연결 점검
+
+on:
+  workflow_dispatch:
+    inputs:
+      pol:
+        description: "POL UN/LOCODE"
+        required: false
+        default: "KRPUS"
+      pod:
+        description: "POD UN/LOCODE"
+        required: false
+        default: "CNSHA"
+      vessel:
+        description: "선명 항차 (선택)"
+        required: false
+        default: ""
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Probe
+        env:
+          YANGMING_API_KEY: ${{ secrets.YANGMING_API_KEY }}
+          PYTHONIOENCODING: utf-8
+        run: |
+          python scripts/yangming.py --pol "${{ github.event.inputs.pol }}" --pod "${{ github.event.inputs.pod }}" --vessel "${{ github.event.inputs.vessel }}"
