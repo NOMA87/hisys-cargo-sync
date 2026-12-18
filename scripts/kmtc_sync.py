@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-KMTC / HMM / Maersk / 장금 / COSCO 스케줄 동기화 (v3.2)
+KMTC / HMM / Maersk / 양밍 / 장금 / 남성 / COSCO 스케줄 동기화 (v3.7)
 
 - 입력완료 ✓ + 프로세스 ∈ [미반영, 입항보고, 출항완료] OR is_empty
 - FCL + LCL + 해상수출입 모두 처리
@@ -28,6 +28,7 @@ v2.9: 수출 차수 출항완료 전환 후에도 스케줄 재조회 계속 (�
       출항완료 차수도 대상에 포함(STALE_DAYS 내), today를 KST 기준으로 계산
 v3.0: Maersk DCSA Commercial Schedules 어댑터 추가 (MAERSK-FIRST / MAERSK-FALLBACK)
 v3.1: 장금상선 e-Service 모선별 스케줄 어댑터 추가 (SINOKOR-FIRST / SINOKOR-FALLBACK)
+v3.7: 양밍 DCSA Commercial Schedules 어댑터 추가 (YANGMING-FIRST / YANGMING-FALLBACK, YM 선명)
       — API 미제공 선사는 홈페이지 조회로 대체 (sinokor.py)
 v3.2: COSCO COP 스케줄 API 어댑터 추가 (COSCO-FIRST / COSCO-FALLBACK, cosco.py)
       — COSCO_APP_KEY / COSCO_SECRET_KEY 필요. 도시 UUID는 e-Lines 공개검색으로 조회
@@ -58,11 +59,13 @@ from unipass import (
 from sinokor import fetch_sinokor_schedule
 from namsung import fetch_namsung_schedule
 from cosco import fetch_cosco_schedule, cosco_enabled
+from yangming import fetch_yangming_schedule, yangming_enabled
 
 SINOKOR_PREFIXES = ("SINOKOR ", "HEUNG-A ", "HEUNGA ", "PEGASUS ")   # v3.1: 장금/흥아 자사선
 NAMSUNG_PREFIXES = ("STAR ", "STARSHIP ")                            # v3.3: 남성해운 자사선 (STAR FRONTIER 등)
 COSCO_PREFIXES = ("COSCO ", "CSCL ", "XIN ", "OOCL ")                  # v3.2: COSCO/OOCL 자사선
 MAERSK_PREFIXES = ("MAERSK ", "SEALAND ", "MSK ")
+YANGMING_PREFIXES = ("YM ",)   # v3.7: 양밍 DCSA (YANGMING_API_KEY 필요)
 
 
 def is_cosco_vessel(up):
@@ -112,6 +115,7 @@ def lookup_schedule(pol, pod, ref, period_date, vessel_str, mbl=""):
     is_sinokor = up.startswith(SINOKOR_PREFIXES)
     is_namsung = up.startswith(NAMSUNG_PREFIXES)
     is_cosco = is_cosco_vessel(up)
+    is_yangming = up.startswith(YANGMING_PREFIXES)
     # v3.6: KMTC API 를 모든 선박의 1순위 소스로 — KMTC 부킹 건은 KMTC 화면과 동일한 값이어야 함
     #       (선주사 사이트/API 는 KMTC 에 없을 때만 2순위로 조회)
     # v2.7: 선적항 코드 후보(코드표 → MBL 접두 → 뒤 3자리) 순으로 매칭될 때까지 조회
@@ -123,6 +127,15 @@ def lookup_schedule(pol, pod, ref, period_date, vessel_str, mbl=""):
             if matched:
                 return matched, ("KMTC" if idx == 0 and jdx == 0 else f"KMTC-ALT({from_code}->{to_code})")
             seen.extend(vessels or [])
+    if is_yangming and yangming_enabled():
+        # v3.7: 양밍 DCSA point-to-point (YM 선명) — KMTC 에 없을 때 선주사 우선 조회
+        try:
+            matched = fetch_yangming_schedule(pol, pod, ref, vessel_str)
+        except Exception as e:
+            print(f"  [YANGMING-FIRST-ERR] {vessel_str}: {e}")
+            matched = None
+        if matched:
+            return matched, "YANGMING-FIRST"
     if is_hmm:
         matched = fetch_hmm_schedule(pol, pod, ref, vessel_str)
         if matched:
@@ -173,6 +186,15 @@ def lookup_schedule(pol, pod, ref, period_date, vessel_str, mbl=""):
             matched = None
         if matched:
             return matched, "HMM-FALLBACK"
+    if not is_yangming and yangming_enabled():
+        # v3.7: 양밍 DCSA fallback (양밍 공동운항 선박 대비)
+        try:
+            matched = fetch_yangming_schedule(pol, pod, ref, vessel_str)
+        except Exception as e:
+            print(f"  [YANGMING-FALLBACK-ERR] {vessel_str}: {e}")
+            matched = None
+        if matched:
+            return matched, "YANGMING-FALLBACK"
     if not is_maersk and maersk_enabled():
         # v3.0: KMTC/HMM 모두 없으면 Maersk DCSA로 fallback (Maersk/Sealand 슬롯 선박 대비)
         try:
