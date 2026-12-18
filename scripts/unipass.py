@@ -649,7 +649,7 @@ KMTC_PORT_MAP = {
     "CNNGB": "NBO",  # NINGBO
     "CNXMN": "XMN",  # XIAMEN
     "CNXAM": "XMN",  # XIAMEN (노션 표기)
-    "CNNSA": "NSA",  # NANSHA (광저우)
+    "CNNSA": "NSN",  # NANSHA (광저우) — KMTC 코드 NSN(Nanwei/Dong Fat Tmnl); NSA 는 Nhava Sheva (v2.38)
     "CNDAL": "DLN",  # DALIAN
     "CNQIN": "QIN",  # QINGDAO
     "CNTSN": "TXG",  # TIANJIN (XINGANG)
@@ -762,6 +762,7 @@ _HMM_CACHE = {}    # (port, date_from, date_to) → rows
 # v2.37: KMTC 도착항 대체 코드 — KMTC 는 일부 항구를 세분 코드로 운영 (마닐라 North/South 등)
 KMTC_TO_ALT = {
     "PHMNL": ["MNN", "MNS"],   # NORTH MANILA / SOUTH MANILA
+    "CNNSA": ["NNS"],          # NANSHA NEW PORT (v2.38)
 }
 
 
