@@ -972,11 +972,22 @@ def fetch_hmm_schedule(pol_un, pod_un, ref_date, vessel_name_str):
         d0 = datetime.strptime(etd[:10], "%Y-%m-%d")
         pod_rows = fetch_hmm_port(pod_un, d0.strftime("%Y%m%d"),
                                   (d0 + timedelta(days=35)).strftime("%Y%m%d"))
-        for r in pod_rows:
-            if (r.get("vvdCode") or "") == vvd:
-                arr = r.get("arrival") or {}
-                eta = _hmm_iso(arr.get("arrivalDate"), arr.get("arrivalTime"))
-                break
+        # v2.39: 직항이라도 POD 에서 항차 방향 코드가 바뀌는 경우(0016S → 0016N) 대비 —
+        #        정확히 같은 vvd 우선, 없으면 방향 글자(N/S/E/W)만 다른 vvd 허용
+        def _base(v):
+            v = (v or "").upper()
+            return v[:-1] if v and v[-1] in "NSEW" else v
+        cands = [r for r in pod_rows if (r.get("vvdCode") or "") == vvd] or \
+                [r for r in pod_rows if _base(r.get("vvdCode")) == _base(vvd)]
+        for r in cands:
+            arr = r.get("arrival") or {}
+            e = _hmm_iso(arr.get("arrivalDate"), arr.get("arrivalTime"))
+            if e and e[:10] < etd[:10]:
+                continue  # 출항보다 앞선 기항은 제외
+            eta = e
+            if (r.get("vvdCode") or "") != vvd:
+                print(f"  [HMM-VVD] POD {pod_un} {vvd} → {r.get('vvdCode')} (방향코드 변경)", flush=True)
+            break
     return {
         "vesselName": hit.get("vesselName") or "",
         "voyageNumber": vvd,
