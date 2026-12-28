@@ -1,55 +1,55 @@
 {
- "generated_at": "2026-12-25T10:53:23+09:00",
+ "generated_at": "2026-12-28T10:43:41+09:00",
  "fx": {
-  "date": "2026-12-24",
-  "prev_date": "2026-12-23",
+  "date": "2026-12-28",
+  "prev_date": "2026-12-24",
   "stale": false,
   "source": "한국은행 ECOS 매매기준율",
   "rates": {
    "USD": {
-    "rate": 1338.2,
-    "prev": 1337.6,
-    "diff": 0.6,
-    "pct": 0.04
+    "rate": 1335.4,
+    "prev": 1338.2,
+    "diff": -2.8,
+    "pct": -0.21
    },
    "CNY": {
-    "rate": 199.35,
-    "prev": 199.41,
-    "diff": -0.06,
-    "pct": -0.03
+    "rate": 199.72,
+    "prev": 199.35,
+    "diff": 0.37,
+    "pct": 0.19
    },
    "JPY100": {
-    "rate": 826.79,
-    "prev": 827.62,
-    "diff": -0.83,
-    "pct": -0.1
+    "rate": 824.5,
+    "prev": 826.79,
+    "diff": -2.29,
+    "pct": -0.28
    },
    "EUR": {
-    "rate": 1428.39,
-    "prev": 1431.37,
-    "diff": -2.98,
-    "pct": -0.21
+    "rate": 1428.81,
+    "prev": 1428.39,
+    "diff": 0.42,
+    "pct": 0.03
    }
   }
  },
  "indices": {
   "scfi": {
-   "value": 3812.91,
-   "prev": 3715.63,
-   "pct": 2.62,
-   "date": "2026-12-18",
-   "prev_date": "2026-12-11",
+   "value": 3881.2,
+   "prev": 3812.91,
+   "pct": 1.79,
+   "date": "2026-12-25",
+   "prev_date": "2026-12-18",
    "unit": "pt",
    "freq": "weekly",
    "source": "Shanghai Shipping Exchange",
    "stale": false
   },
   "ccfi": {
-   "value": 1889.1,
-   "prev": 1917.29,
-   "pct": -1.47,
-   "date": "2026-12-18",
-   "prev_date": "2026-12-11",
+   "value": 1960.81,
+   "prev": 1889.1,
+   "pct": 3.8,
+   "date": "2026-12-25",
+   "prev_date": "2026-12-18",
    "unit": "pt",
    "freq": "weekly",
    "source": "Shanghai Shipping Exchange",
@@ -62,7 +62,8 @@
    "unit": "USD/40ft",
    "freq": "weekly",
    "source": "Drewry",
-   "stale": false
+   "stale": true,
+   "error": "GET 실패 https://www.drewry.co.uk/supply-chain-advisors/supply-chain-expertise/world-container-index-assessed-by-drewry: HTTP Error 429: "
   },
   "bdi": {
    "value": 3248.0,
@@ -71,8 +72,9 @@
    "unit": "pt",
    "freq": "daily",
    "source": "Baltic Exchange via Trading Economics",
-   "stale": false,
-   "prev": 3259.0
+   "stale": true,
+   "prev": 3259.0,
+   "error": "요약 문장 매칭 실패: Baltic Dry traded flat at 3,248 Index Points on December 24, 2026. Over the past month, Baltic Dry's price has risen 4.5"
   }
  }
 }
